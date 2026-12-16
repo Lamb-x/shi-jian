@@ -2,6 +2,7 @@
 """Streamlit 交互界面。运行：streamlit run app.py"""
 import random
 import streamlit as st
+import streamlit.components.v1 as components
 import config
 from rag import ask
 from ingest import rebuild
@@ -68,6 +69,28 @@ def render_sources(sources):
         if name not in seen:
             seen.add(name)
             st.caption(f"（来源）《{name}》")
+
+
+def scroll_to_bottom():
+    """回答后自动滚动到底部，显示最新消息。"""
+    components.html(
+        """
+        <script>
+            setTimeout(function () {
+                const doc = window.parent.document;
+                const el = doc.querySelector('[data-testid="stMain"]') ||
+                           doc.querySelector('section.main') ||
+                           doc.querySelector('.main');
+                if (el) {
+                    el.scrollTop = el.scrollHeight;
+                } else {
+                    window.parent.scrollTo(0, doc.body.scrollHeight);
+                }
+            }, 100);
+        </script>
+        """,
+        height=0,
+    )
 
 
 # ---------- 启动时自动构建知识库（云端冷启动需要） ----------
@@ -140,3 +163,4 @@ if q:
             render_sources(retrieved)
 
     st.session_state.rounds.append({"q": q, "a": answer, "sources": retrieved})
+    scroll_to_bottom()
