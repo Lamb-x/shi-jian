@@ -196,16 +196,17 @@ for i, rnd in enumerate(st.session_state.rounds):
         if rnd["sources"]:
             render_sources(rnd["sources"])
 
-# ---------- 输入框 + 新对话按钮 ----------
-placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
-c_input, c_new = st.columns([7, 1])
-with c_input:
-    typed = st.chat_input(placeholder)
+# ---------- 新对话按钮（输入框上方右侧） ----------
+_, c_new = st.columns([6, 1])
 with c_new:
     if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
         st.session_state.rounds = []
         st.session_state.pop("preset", None)
         st.rerun()
+
+# ---------- 输入框（固定在底部） ----------
+placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
+typed = st.chat_input(placeholder)
 
 q = q or typed
 
