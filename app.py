@@ -114,18 +114,16 @@ _missing = [k for k in ("LLM_API_KEY", "EMBED_API_KEY") if not getattr(config, k
 if _missing:
     st.warning("未检测到 " + "、".join(_missing) + "，请先在设置中配置密钥。")
 
-# ---------- 欢迎语 + 预置问题（首次访问时展示） ----------
+# ---------- 欢迎语（作为助手消息，始终显示在最上方） ----------
 q = None
-if not st.session_state.rounds:
-    st.markdown("""
-你好，我是**企业部门知识库智能问答助手**，基于部门知识库为你解答规章制度、业务流程与操作规范等问题，涵盖考勤打卡、请假休假、办公用品申领、会议室预订、入离职办理、印章使用、差旅报销、设备报修、访客门禁、公务用车等。
-
-请直接输入你的问题，或点击下方预置问题快速体验。
-""")
-    cols = st.columns(len(st.session_state.preset))
-    for i, eq in enumerate(st.session_state.preset):
-        if cols[i].button(eq, key=f"eg_{i}", use_container_width=True):
-            q = eq
+with st.chat_message("assistant"):
+    st.markdown("你好，我是**企业部门知识库智能问答助手**，基于部门知识库为你解答规章制度、业务流程与操作规范等问题，涵盖考勤打卡、请假休假、办公用品申领、会议室预订、入离职办理、印章使用、差旅报销、设备报修、访客门禁、公务用车等。")
+    if not st.session_state.rounds:
+        st.markdown("请点击下方预置问题快速体验，或直接输入你的问题。")
+        cols = st.columns(len(st.session_state.preset))
+        for i, eq in enumerate(st.session_state.preset):
+            if cols[i].button(eq, key=f"eg_{i}", use_container_width=True):
+                q = eq
 
 # ---------- 渲染历史（用户右侧 / 回答左侧） ----------
 for i, rnd in enumerate(st.session_state.rounds):
@@ -135,6 +133,10 @@ for i, rnd in enumerate(st.session_state.rounds):
         st.markdown(rnd["a"])
         if rnd["sources"]:
             render_sources(rnd["sources"])
+
+# 有对话时自动滚动到底部
+if st.session_state.rounds:
+    scroll_to_bottom()
 
 # ---------- 底部：新对话按钮 + 输入框 ----------
 with st.bottom:
@@ -173,4 +175,4 @@ if q:
             render_sources(retrieved)
 
     st.session_state.rounds.append({"q": q, "a": answer, "sources": retrieved})
-    scroll_to_bottom()
+    st.rerun()
