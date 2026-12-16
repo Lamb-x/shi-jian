@@ -135,7 +135,7 @@ for i, rnd in enumerate(st.session_state.rounds):
             render_sources(rnd["sources"])
 
 # ---------- 底部：新对话按钮 + 输入框 ----------
-with st.bottom():
+with st.bottom:
     c_new, c_input = st.columns([1, 6])
     with c_new:
         if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
