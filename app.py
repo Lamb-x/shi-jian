@@ -50,6 +50,12 @@ st.markdown("""
     .stButton button {border-radius: 10px; border: 1px solid #E5E7EB; font-weight: 500;}
     .stButton button:hover {border-color: #3B82F6; color: #3B82F6;}
     [data-testid="stBottom"] .stButton > button {height: 3rem; display: flex; align-items: center; justify-content: center;}
+    /* 思考中的三点闪烁动画 */
+    .typing-dots {display: inline-flex; gap: 5px; align-items: center; padding: 6px 2px;}
+    .typing-dots span {width: 8px; height: 8px; border-radius: 50%; background: #9CA3AF; animation: typing-blink 1.4s infinite both;}
+    .typing-dots span:nth-child(2) {animation-delay: 0.2s;}
+    .typing-dots span:nth-child(3) {animation-delay: 0.4s;}
+    @keyframes typing-blink {0%, 80%, 100% {opacity: 0.25;} 40% {opacity: 1;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -140,7 +146,7 @@ with st.bottom:
             st.rerun()
     with c_input:
         placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
-        typed = st.chat_input(placeholder)
+        typed = st.chat_input(placeholder, submit_mode="stop")
 
 q = q or typed
 
@@ -156,9 +162,13 @@ if q:
     recent = flat[-config.MAX_HISTORY:]
 
     with st.chat_message("assistant"):
-        with st.spinner("思考中..."):
-            answer, retrieved = ask(q, recent)
-        st.markdown(answer)
+        answer_slot = st.empty()
+        answer_slot.markdown(
+            '<div class="typing-dots"><span></span><span></span><span></span></div>',
+            unsafe_allow_html=True,
+        )
+        answer, retrieved = ask(q, recent)
+        answer_slot.markdown(answer)
         if retrieved:
             render_sources(retrieved)
 
