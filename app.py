@@ -36,15 +36,15 @@ st.markdown("""
 <style>
     .block-container {padding-top: 2rem; padding-bottom: 4rem; max-width: 920px;}
     h1 {color: #1E40AF; font-weight: 700;}
-    /* 微信风格聊天气泡：助手左侧白色、用户右侧绿色 */
+    /* 微信风格聊天气泡：助手左白、用户右绿 */
     [data-testid="stChatMessage"] {box-shadow: none; background: transparent;}
-    .stChatMessage:has(.stChatMessageAvatarAssistant) .stChatMessageContent {
-        background: #FFFFFF; border: 1px solid #E5E5E5;
-        border-radius: 4px 16px 16px 16px; padding: 8px 14px; max-width: 75%;
+    [data-testid="stChatMessageContent"] {flex-grow: 0 !important; max-width: 72%; padding: 8px 14px;}
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
+        background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 4px 16px 16px 16px;
     }
-    .stChatMessage:has(.stChatMessageAvatarUser) .stChatMessageContent {
-        background: #95EC69;
-        border-radius: 16px 4px 16px 16px; padding: 8px 14px; max-width: 75%;
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {flex-direction: row-reverse !important;}
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+        background: #95EC69; border-radius: 16px 4px 16px 16px;
     }
     .stButton button {border-radius: 10px; border: 1px solid #E5E7EB; font-weight: 500;}
     .stButton button:hover {border-color: #3B82F6; color: #3B82F6;}
