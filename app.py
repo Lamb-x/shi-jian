@@ -34,8 +34,13 @@ with st.sidebar:
     st.caption("修改资料后，将文件放入 docs 目录并点击重建")
 
 # 未配置 API Key 时给出提示
+_missing = []
 if not config.LLM_API_KEY:
-    st.warning("未检测到大模型 API Key。请在 .env 文件或 Streamlit Secrets 中设置 LLM_API_KEY。")
+    _missing.append("LLM_API_KEY")
+if not config.EMBED_API_KEY:
+    _missing.append("EMBED_API_KEY")
+if _missing:
+    st.warning("未检测到 " + ", ".join(_missing) + "，请在 Streamlit 的 Settings → Secrets 中设置。")
 
 # 渲染历史
 for msg in st.session_state.history:

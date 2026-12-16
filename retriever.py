@@ -10,6 +10,8 @@ _embed_client = None
 def _get_embed_client():
     global _embed_client
     if _embed_client is None:
+        if not config.EMBED_API_KEY:
+            raise ValueError("未配置 EMBED_API_KEY，请在 Streamlit 的 Settings → Secrets 中设置")
         _embed_client = OpenAI(api_key=config.EMBED_API_KEY,
                                base_url=config.EMBED_BASE_URL)
     return _embed_client
