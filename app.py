@@ -36,7 +36,16 @@ st.markdown("""
 <style>
     .block-container {padding-top: 2rem; padding-bottom: 4rem; max-width: 920px;}
     h1 {color: #1E40AF; font-weight: 700;}
-    [data-testid="stChatMessage"] {border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);}
+    /* 微信风格聊天气泡：助手左侧白色、用户右侧绿色 */
+    [data-testid="stChatMessage"] {box-shadow: none; background: transparent;}
+    .stChatMessage:has(.stChatMessageAvatarAssistant) .stChatMessageContent {
+        background: #FFFFFF; border: 1px solid #E5E5E5;
+        border-radius: 4px 16px 16px 16px; padding: 8px 14px; max-width: 75%;
+    }
+    .stChatMessage:has(.stChatMessageAvatarUser) .stChatMessageContent {
+        background: #95EC69;
+        border-radius: 16px 4px 16px 16px; padding: 8px 14px; max-width: 75%;
+    }
     .stButton button {border-radius: 10px; border: 1px solid #E5E7EB; font-weight: 500;}
     .stButton button:hover {border-color: #3B82F6; color: #3B82F6;}
     [data-testid="stBottom"] .stButton > button {height: 3rem; display: flex; align-items: center; justify-content: center;}
