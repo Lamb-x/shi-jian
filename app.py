@@ -38,7 +38,7 @@ st.markdown("""
     h1 {color: #1E40AF; font-weight: 700;}
     /* 微信风格聊天气泡：助手左白、用户右绿 */
     [data-testid="stChatMessage"] {box-shadow: none; background: transparent;}
-    [data-testid="stChatMessageContent"] {flex-grow: 0 !important; max-width: 72%; padding: 8px 14px;}
+    [data-testid="stChatMessageContent"] {flex-grow: 0 !important; max-width: 72%; padding: 8px 14px; margin: 0 !important;}
     [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
         background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 4px 16px 16px 16px;
     }
