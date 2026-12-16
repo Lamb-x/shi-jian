@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """Streamlit 交互界面。运行：streamlit run app.py"""
-import os
 import random
 import streamlit as st
 import config
 from rag import ask
-from ingest import rebuild, add_file, delete_file
+from ingest import rebuild
 from retriever import get_collection
 
 # 预置问题池（每次进入随机抽取 3 个展示）
@@ -62,56 +61,15 @@ def render_sources(sources):
             st.caption(f"（来源）《{name}》")
 
 
-# ---------- 侧边栏：知识库管理 ----------
-with st.sidebar:
-    st.header("📚 知识库管理")
-
-    if "kb_ready" not in st.session_state:
-        with st.spinner("正在构建知识库..."):
-            try:
-                if get_collection().count() == 0:
-                    n = rebuild(config.DOC_DIR)
-                    st.success(f"已构建知识库，共 {n} 个片段")
-            except Exception as e:
-                st.error(f"知识库构建失败：{e}")
-        st.session_state.kb_ready = True
-
-    st.subheader("📤 上传资料")
-    uploaded = st.file_uploader("选择文件", type=["pdf", "docx", "txt", "md"])
-    if uploaded is not None:
-        if st.session_state.get("last_upload") != uploaded.name:
-            try:
-                dest = os.path.join(config.DOC_DIR, uploaded.name)
-                with open(dest, "wb") as f:
-                    f.write(uploaded.getbuffer())
-                delete_file(uploaded.name)
-                add_file(dest)
-                st.success(f"已上传《{uploaded.name}》")
-                st.session_state.last_upload = uploaded.name
-            except Exception as e:
-                st.error(f"上传失败：{e}")
-
-    st.subheader("🗑️ 删除资料")
-    sources = set()
+# ---------- 启动时自动构建知识库（云端冷启动需要） ----------
+if "kb_ready" not in st.session_state:
     try:
-        for m in get_collection().get(include=["metadatas"])["metadatas"]:
-            sources.add(m.get("source", "未知"))
+        if get_collection().count() == 0:
+            with st.spinner("正在加载知识库..."):
+                rebuild(config.DOC_DIR)
     except Exception:
         pass
-    if sources:
-        to_del = st.selectbox("选择资料", sorted(sources))
-        if st.button("删除选中资料"):
-            delete_file(to_del)
-            st.success(f"已删除《{to_del}》")
-            st.rerun()
-    else:
-        st.caption("知识库暂无资料")
-
-    st.divider()
-    if st.button("🔄 重建知识库"):
-        with st.spinner("重建中..."):
-            n = rebuild(config.DOC_DIR)
-        st.success(f"已重建，共 {n} 个片段")
+    st.session_state.kb_ready = True
 
 # 未配置密钥时给出提示
 _missing = [k for k in ("LLM_API_KEY", "EMBED_API_KEY") if not getattr(config, k)]
