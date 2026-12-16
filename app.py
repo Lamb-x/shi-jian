@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
 """Streamlit 交互界面。运行：streamlit run app.py"""
 import os
-import json
 import random
 import streamlit as st
-import streamlit.components.v1 as components
 import config
 from rag import ask
 from ingest import rebuild, add_file, delete_file
@@ -36,7 +34,6 @@ st.markdown("""
     [data-testid="stChatMessage"] {border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);}
     .stButton button {border-radius: 10px; border: 1px solid #E5E7EB; font-weight: 500;}
     .stButton button:hover {border-color: #3B82F6; color: #3B82F6;}
-    [data-testid="stExpander"] {border: 1px solid #E5E7EB; border-radius: 10px;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -46,59 +43,6 @@ if "rounds" not in st.session_state:
     st.session_state.rounds = []
 if "preset" not in st.session_state:
     st.session_state.preset = random.sample(PRESET_POOL, 3)
-
-
-def render_action_bar(text):
-    """在回答下方渲染 朗读 / 复制 / 分享 小按钮（浏览器 JS 实现）。"""
-    text_json = json.dumps(text, ensure_ascii=False).replace("</", "<\\/")
-    html = f"""
-    <div style="display:flex; gap:8px; align-items:center;">
-        <button onclick="speakText()" style="border:1px solid #E5E7EB;background:#fff;color:#374151;border-radius:8px;padding:3px 12px;font-size:13px;cursor:pointer;">🔊 朗读</button>
-        <button onclick="copyText()" style="border:1px solid #E5E7EB;background:#fff;color:#374151;border-radius:8px;padding:3px 12px;font-size:13px;cursor:pointer;">📋 复制</button>
-        <button onclick="shareText()" style="border:1px solid #E5E7EB;background:#fff;color:#374151;border-radius:8px;padding:3px 12px;font-size:13px;cursor:pointer;">📤 分享</button>
-        <span id="msg" style="font-size:12px;color:#3B82F6;"></span>
-    </div>
-    <script>
-    const answerText = {text_json};
-    function flash(m) {{
-        const el = document.getElementById('msg');
-        el.textContent = m;
-        setTimeout(() => {{ el.textContent = ''; }}, 1500);
-    }}
-    function copyText() {{
-        function legacy() {{
-            const ta = document.createElement('textarea');
-            ta.value = answerText;
-            document.body.appendChild(ta);
-            ta.select();
-            try {{ document.execCommand('copy'); flash('已复制'); }}
-            catch(e) {{ flash('复制失败'); }}
-            document.body.removeChild(ta);
-        }}
-        if (navigator.clipboard && navigator.clipboard.writeText) {{
-            navigator.clipboard.writeText(answerText).then(() => flash('已复制')).catch(legacy);
-        }} else {{
-            legacy();
-        }}
-    }}
-    function speakText() {{
-        if (!window.speechSynthesis) {{ flash('当前浏览器不支持朗读'); return; }}
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(answerText);
-        u.lang = 'zh-CN';
-        window.speechSynthesis.speak(u);
-        flash('朗读中');
-    }}
-    function shareText() {{
-        if (navigator.share) {{
-            navigator.share({{ text: answerText }}).catch(() => {{}});
-        }} else {{
-            copyText();
-        }}
-    }}
-    </script>
-    """
-    components.html(html, height=44)
 
 
 def render_sources(sources):
@@ -186,27 +130,19 @@ for i, rnd in enumerate(st.session_state.rounds):
         st.markdown(rnd["q"])
     with st.chat_message("assistant"):
         st.markdown(rnd["a"])
-        bar_col, del_col = st.columns([12, 1])
-        with bar_col:
-            render_action_bar(rnd["a"])
-        with del_col:
-            if st.button("🗑️", key=f"del_{i}", help="删除这轮对话"):
-                del st.session_state.rounds[i]
-                st.rerun()
         if rnd["sources"]:
             render_sources(rnd["sources"])
 
-# ---------- 新对话按钮（输入框上方右侧） ----------
-_, c_new = st.columns([6, 1])
+# ---------- 新对话按钮 + 输入框 ----------
+c_new, c_input = st.columns([1, 6])
 with c_new:
     if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
         st.session_state.rounds = []
         st.session_state.pop("preset", None)
         st.rerun()
-
-# ---------- 输入框（固定在底部） ----------
-placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
-typed = st.chat_input(placeholder)
+with c_input:
+    placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
+    typed = st.chat_input(placeholder)
 
 q = q or typed
 
@@ -225,7 +161,6 @@ if q:
         with st.spinner("思考中..."):
             answer, retrieved = ask(q, recent)
         st.markdown(answer)
-        render_action_bar(answer)
         if retrieved:
             render_sources(retrieved)
 
