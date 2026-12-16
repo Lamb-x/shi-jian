@@ -34,6 +34,7 @@ st.markdown("""
     [data-testid="stChatMessage"] {border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);}
     .stButton button {border-radius: 10px; border: 1px solid #E5E7EB; font-weight: 500;}
     .stButton button:hover {border-color: #3B82F6; color: #3B82F6;}
+    [data-testid="stBottom"] .stButton > button {height: 3rem; display: flex; align-items: center; justify-content: center;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -133,16 +134,17 @@ for i, rnd in enumerate(st.session_state.rounds):
         if rnd["sources"]:
             render_sources(rnd["sources"])
 
-# ---------- 新对话按钮 + 输入框 ----------
-c_new, c_input = st.columns([1, 6])
-with c_new:
-    if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
-        st.session_state.rounds = []
-        st.session_state.pop("preset", None)
-        st.rerun()
-with c_input:
-    placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
-    typed = st.chat_input(placeholder)
+# ---------- 底部：新对话按钮 + 输入框 ----------
+with st.bottom():
+    c_new, c_input = st.columns([1, 6])
+    with c_new:
+        if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
+            st.session_state.rounds = []
+            st.session_state.pop("preset", None)
+            st.rerun()
+    with c_input:
+        placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
+        typed = st.chat_input(placeholder)
 
 q = q or typed
 
