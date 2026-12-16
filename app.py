@@ -2,6 +2,7 @@
 """Streamlit 交互界面。运行：streamlit run app.py"""
 import os
 import json
+import random
 import streamlit as st
 import streamlit.components.v1 as components
 import config
@@ -9,10 +10,23 @@ from rag import ask
 from ingest import rebuild, add_file, delete_file
 from retriever import get_collection
 
-# 预置问题（首次访问时展示，点击直接提问）
-PRESET_QUESTIONS = ["新员工入职要准备哪些材料？", "请假需要什么材料？", "会议室怎么预订？"]
+# 预置问题池（每次进入随机抽取 3 个展示）
+PRESET_POOL = [
+    "新员工入职要准备哪些材料？",
+    "请假需要什么材料？",
+    "会议室怎么预订？",
+    "年假有多少天？",
+    "办公用品怎么申领？",
+    "差旅住宿标准是多少？",
+    "加班怎么申请？",
+    "设备坏了怎么报修？",
+    "忘带工卡怎么办？",
+    "公务用车怎么申请？",
+    "盖章需要谁审批？",
+    "离职需要归还什么？",
+]
 
-st.set_page_config(page_title="行政部智能问答助手", page_icon="⭐", layout="wide")
+st.set_page_config(page_title="企业部门知识库智能问答助手", page_icon="💬", layout="wide")
 
 # ---------- 明亮主题美化 ----------
 st.markdown("""
@@ -26,10 +40,12 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("⭐ 行政部智能问答助手")
+st.title("💬 企业部门知识库智能问答助手")
 
 if "rounds" not in st.session_state:
     st.session_state.rounds = []
+if "preset" not in st.session_state:
+    st.session_state.preset = random.sample(PRESET_POOL, 3)
 
 
 def render_action_bar(text):
@@ -155,20 +171,20 @@ if _missing:
 q = None
 if not st.session_state.rounds:
     st.markdown("""
-你好，我是**行政部智能问答助手小星** ⭐，可解答考勤打卡、请假休假、采购领用、设备报修、会议室预订、入离职办理、印章使用、差旅报销、访客门禁、名片快递、办公环境与公务用车等常见问题。
+你好，我是**企业部门知识库智能问答助手**，基于部门知识库为你解答规章制度、业务流程与操作规范等问题，涵盖考勤打卡、请假休假、办公用品申领、会议室预订、入离职办理、印章使用、差旅报销、设备报修、访客门禁、公务用车等。
 
-请直接输入你的问题，或点击下方预置问题快速咨询。
+请直接输入你的问题，或点击下方预置问题快速体验。
 """)
-    cols = st.columns(len(PRESET_QUESTIONS))
-    for i, eq in enumerate(PRESET_QUESTIONS):
+    cols = st.columns(len(st.session_state.preset))
+    for i, eq in enumerate(st.session_state.preset):
         if cols[i].button(eq, key=f"eg_{i}", use_container_width=True):
             q = eq
 
 # ---------- 渲染历史（用户右侧 / 回答左侧） ----------
 for i, rnd in enumerate(st.session_state.rounds):
-    with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user"):
         st.markdown(rnd["q"])
-    with st.chat_message("assistant", avatar="⭐"):
+    with st.chat_message("assistant"):
         st.markdown(rnd["a"])
         bar_col, del_col = st.columns([12, 1])
         with bar_col:
@@ -180,14 +196,22 @@ for i, rnd in enumerate(st.session_state.rounds):
         if rnd["sources"]:
             render_sources(rnd["sources"])
 
-# ---------- 输入框 ----------
+# ---------- 输入框 + 新对话按钮 ----------
 placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
-typed = st.chat_input(placeholder)
+c_input, c_new = st.columns([7, 1])
+with c_input:
+    typed = st.chat_input(placeholder)
+with c_new:
+    if st.button("➕ 新对话", key="new_chat", use_container_width=True, help="开启新对话"):
+        st.session_state.rounds = []
+        st.session_state.pop("preset", None)
+        st.rerun()
+
 q = q or typed
 
 # ---------- 回答流程 ----------
 if q:
-    with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user"):
         st.markdown(q)
 
     flat = []
@@ -196,7 +220,7 @@ if q:
                  {"role": "assistant", "content": rnd["a"]}]
     recent = flat[-config.MAX_HISTORY:]
 
-    with st.chat_message("assistant", avatar="⭐"):
+    with st.chat_message("assistant"):
         with st.spinner("思考中..."):
             answer, retrieved = ask(q, recent)
         st.markdown(answer)
