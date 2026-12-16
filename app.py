@@ -9,10 +9,10 @@ from rag import ask
 from ingest import rebuild, add_file, delete_file
 from retriever import get_collection
 
-# 示例问题（首次访问时展示，点击直接提问）
-EXAMPLE_QUESTIONS = ["办公用品怎么申领？", "年假有多少天？", "会议室怎么预约？"]
+# 预置问题（首次访问时展示，点击直接提问）
+PRESET_QUESTIONS = ["新员工入职要准备哪些材料？", "请假需要什么材料？", "会议室怎么预订？"]
 
-st.set_page_config(page_title="企业部门知识库智能问答助手", page_icon="💬", layout="wide")
+st.set_page_config(page_title="行政部智能问答助手", page_icon="⭐", layout="wide")
 
 # ---------- 明亮主题美化 ----------
 st.markdown("""
@@ -26,8 +26,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("💬 企业部门知识库智能问答助手")
-st.caption("基于知识库的智能问答，随时为你解答制度、流程与业务问题")
+st.title("⭐ 行政部智能问答助手")
 
 if "rounds" not in st.session_state:
     st.session_state.rounds = []
@@ -86,6 +85,16 @@ def render_action_bar(text):
     components.html(html, height=44)
 
 
+def render_sources(sources):
+    """在回答下方渲染来源引用。"""
+    seen = set()
+    for s in sources:
+        name = s.get("source", "未知")
+        if name not in seen:
+            seen.add(name)
+            st.caption(f"（来源）《{name}》")
+
+
 # ---------- 侧边栏：知识库管理 ----------
 with st.sidebar:
     st.header("📚 知识库管理")
@@ -142,20 +151,24 @@ _missing = [k for k in ("LLM_API_KEY", "EMBED_API_KEY") if not getattr(config, k
 if _missing:
     st.warning("未检测到 " + "、".join(_missing) + "，请先在设置中配置密钥。")
 
-# ---------- 示例问题（首次访问时展示） ----------
+# ---------- 欢迎语 + 预置问题（首次访问时展示） ----------
 q = None
 if not st.session_state.rounds:
-    st.markdown("#### 💡 试试这些问题")
-    cols = st.columns(len(EXAMPLE_QUESTIONS))
-    for i, eq in enumerate(EXAMPLE_QUESTIONS):
+    st.markdown("""
+你好，我是**行政部智能问答助手小星** ⭐，可解答考勤打卡、请假休假、采购领用、设备报修、会议室预订、入离职办理、印章使用、差旅报销、访客门禁、名片快递、办公环境与公务用车等常见问题。
+
+请直接输入你的问题，或点击下方预置问题快速咨询。
+""")
+    cols = st.columns(len(PRESET_QUESTIONS))
+    for i, eq in enumerate(PRESET_QUESTIONS):
         if cols[i].button(eq, key=f"eg_{i}", use_container_width=True):
             q = eq
 
 # ---------- 渲染历史（用户右侧 / 回答左侧） ----------
 for i, rnd in enumerate(st.session_state.rounds):
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar="👤"):
         st.markdown(rnd["q"])
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar="⭐"):
         st.markdown(rnd["a"])
         bar_col, del_col = st.columns([12, 1])
         with bar_col:
@@ -165,18 +178,16 @@ for i, rnd in enumerate(st.session_state.rounds):
                 del st.session_state.rounds[i]
                 st.rerun()
         if rnd["sources"]:
-            with st.expander("📎 查看来源"):
-                for s in rnd["sources"]:
-                    st.write(f"**{s['source']}**")
-                    st.caption(s["text"][:200] + "…")
+            render_sources(rnd["sources"])
 
 # ---------- 输入框 ----------
-typed = st.chat_input("请输入你的问题")
+placeholder = "继续对话..." if st.session_state.rounds else "请输入你的问题"
+typed = st.chat_input(placeholder)
 q = q or typed
 
 # ---------- 回答流程 ----------
 if q:
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar="👤"):
         st.markdown(q)
 
     flat = []
@@ -185,15 +196,12 @@ if q:
                  {"role": "assistant", "content": rnd["a"]}]
     recent = flat[-config.MAX_HISTORY:]
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar="⭐"):
         with st.spinner("思考中..."):
             answer, retrieved = ask(q, recent)
         st.markdown(answer)
         render_action_bar(answer)
         if retrieved:
-            with st.expander("📎 查看来源"):
-                for s in retrieved:
-                    st.write(f"**{s['source']}**")
-                    st.caption(s["text"][:200] + "…")
+            render_sources(retrieved)
 
     st.session_state.rounds.append({"q": q, "a": answer, "sources": retrieved})
